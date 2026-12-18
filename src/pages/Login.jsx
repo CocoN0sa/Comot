@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from "react";
 import Logo from "../assets/images/comot logo.png";
 import { accountExistsStorageKey } from "../utils/account";
+import { profileDataStorageKey, readProfileData } from "../utils/profileData";
+import { getExperienceDestinationId } from "../utils/experienceSharing";
 
-export default function Login({ onNavigate }) {
+export default function Login({ onNavigate, onLoginSuccess }) {
+  const experienceDestinationId = getExperienceDestinationId();
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
     email: "",
@@ -22,11 +25,17 @@ export default function Login({ onNavigate }) {
   useEffect(() => {
     if (step === 2) {
       const timer = setTimeout(() => {
-        if (onNavigate) onNavigate("explore");
+        if (onNavigate) {
+          if (experienceDestinationId) {
+            onNavigate("experience-detail", experienceDestinationId);
+          } else {
+            onNavigate("explore");
+          }
+        }
       }, 2500);
       return () => clearTimeout(timer);
     }
-  }, [step, onNavigate]);
+  }, [step, onNavigate, experienceDestinationId]);
 
   const handleChange = (e) => {
     const { name, value, checked } = e.target;
@@ -50,11 +59,20 @@ export default function Login({ onNavigate }) {
       return;
     }
     try {
+      const profile = readProfileData();
+      window.localStorage.setItem(
+        profileDataStorageKey,
+        JSON.stringify({
+          ...profile,
+          email: formData.email.trim(),
+        }),
+      );
       window.localStorage.setItem(accountExistsStorageKey, "true");
     } catch {
       setError("Your account could not be verified. Please try again.");
       return;
     }
+    onLoginSuccess?.();
     setStep(2);
   };
 

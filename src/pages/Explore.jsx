@@ -5,6 +5,10 @@ import {
   availableLocations,
   signupLocationStorageKey,
 } from "../utils/locations";
+import { readProfileData } from "../utils/profileData";
+import { readVenueReviews } from "../utils/venueReviews";
+import VenueReviewForm from "../components/VenueReviewForm";
+import "./VisitReviewPrompt.css";
 
 const vibeFilters = [
   "Quiet",
@@ -30,7 +34,11 @@ function readSelectedLocation() {
   }
 }
 
-export default function Explore({ onNavigate }) {
+export default function Explore({
+  onNavigate,
+  shouldPromptForSavedVenueReviews = false,
+  onSavedVenueReviewPromptComplete,
+}) {
   const [venues, setVenues] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -41,8 +49,22 @@ export default function Explore({ onNavigate }) {
   const [savedIds, setSavedIds] = useState(readSavedIds);
   const [selectedLocation, setSelectedLocation] = useState(readSelectedLocation);
   const [isLocationMenuOpen, setIsLocationMenuOpen] = useState(false);
+  const [visitReviewQueue, setVisitReviewQueue] = useState([]);
+  const [visitReviewMode, setVisitReviewMode] = useState("question");
+  const [visitReviewError, setVisitReviewError] = useState("");
+  const [venueLoadError, setVenueLoadError] = useState("");
   const locationSelectorRef = useRef(null);
   const filterMenuRef = useRef(null);
+  const [reviewer] = useState(() => {
+    const profile = readProfileData();
+    return {
+      email: (profile.email || "").trim().toLowerCase(),
+      name:
+        (profile.fullName || "").trim() ||
+        (profile.username || "").trim() ||
+        "COMOT guest",
+    };
+  });
   const sharedVenueId = new URLSearchParams(window.location.search).get(
     "venue",
   );
@@ -99,6 +121,8 @@ export default function Explore({ onNavigate }) {
         if (isMounted) {
           setVenues(allVenues.filter((venue) => venue.status === "approved"));
         }
+      } catch {
+        if (isMounted) setVenueLoadError("Approved venues could not be loaded. Please try again.");
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -118,6 +142,53 @@ export default function Explore({ onNavigate }) {
       window.removeEventListener("storage", handleStorage);
     };
   }, []);
+
+  useEffect(() => {
+    if (!shouldPromptForSavedVenueReviews || isLoading) return;
+    if (!reviewer.email) {
+      onSavedVenueReviewPromptComplete?.();
+      return;
+    }
+
+    try {
+      const savedReviews = readVenueReviews();
+      const venuesNeedingReview = savedIds
+        .map((id) => venues.find((venue) => venue.id === id))
+        .filter(
+          (venue) =>
+            venue &&
+            !savedReviews.some(
+              (review) =>
+                review.venueId === venue.id &&
+                review.userEmail === reviewer.email,
+            ),
+        );
+      setVisitReviewQueue(venuesNeedingReview);
+      setVisitReviewMode("question");
+      if (!venuesNeedingReview.length) {
+        onSavedVenueReviewPromptComplete?.();
+      }
+    } catch {
+      setVisitReviewError("Your saved reviews could not be checked. Please try again later.");
+      onSavedVenueReviewPromptComplete?.();
+    }
+  }, [
+    isLoading,
+    onSavedVenueReviewPromptComplete,
+    reviewer.email,
+    savedIds,
+    shouldPromptForSavedVenueReviews,
+    venues,
+  ]);
+
+  useEffect(() => {
+    if (!visitReviewQueue.length) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") dismissVisitReviewPrompt();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [visitReviewQueue.length]);
 
   useEffect(() => {
     if (isLoading || selectedLocation !== "Abuja" || !sharedVenueId) return;
@@ -166,6 +237,19 @@ export default function Explore({ onNavigate }) {
     setSelectedType("All venues");
     setSelectedVibe("");
     setSelectedBudget("");
+  };
+
+  const dismissVisitReviewPrompt = () => {
+    setVisitReviewQueue([]);
+    setVisitReviewMode("question");
+    onSavedVenueReviewPromptComplete?.();
+  };
+
+  const moveToNextReviewVenue = () => {
+    const remaining = visitReviewQueue.slice(1);
+    setVisitReviewQueue(remaining);
+    setVisitReviewMode("question");
+    if (!remaining.length) onSavedVenueReviewPromptComplete?.();
   };
 
   return (
@@ -286,6 +370,8 @@ export default function Explore({ onNavigate }) {
       </div>
 
       <main className="explore-content">
+        {venueLoadError && <p className="visit-review-error-banner" role="alert">{venueLoadError}</p>}
+        {visitReviewError && <p className="visit-review-error-banner" role="alert">{visitReviewError}</p>}
         <section className="explore-filters" aria-label="Venue filters">
           <div className="explore-filter-buttons" ref={filterMenuRef}>
             <ExploreFilter
@@ -423,6 +509,72 @@ export default function Explore({ onNavigate }) {
         </>
       )}
 
+      {visitReviewQueue.length > 0 && (
+        <div
+          className="visit-review-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) dismissVisitReviewPrompt();
+          }}
+        >
+          <section
+            className="visit-review-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="visit-review-title"
+          >
+            <button
+              type="button"
+              className="visit-review-close"
+              aria-label="Close visit check-in"
+              onClick={dismissVisitReviewPrompt}
+            >
+              ×
+            </button>
+            <p className="visit-review-eyebrow">
+              SAVED PLACE {visitReviewQueue.length > 1 ? `· ${visitReviewQueue.length} TO CHECK IN` : ""}
+            </p>
+            <h2 id="visit-review-title">
+              {visitReviewMode === "question"
+                ? `Have you visited ${visitReviewQueue[0].venueName || "this venue"}?`
+                : `How was ${visitReviewQueue[0].venueName || "your visit"}?`}
+            </h2>
+            {visitReviewMode === "question" ? (
+              <>
+                <p className="visit-review-description">
+                  You saved this spot. If you’ve been, share a rating and review to help others decide.
+                </p>
+                <div className="visit-review-actions">
+                  <button
+                    type="button"
+                    className="visit-review-primary"
+                    onClick={() => setVisitReviewMode("review")}
+                  >
+                    Yes, I’ve visited
+                  </button>
+                  <button
+                    type="button"
+                    className="visit-review-secondary"
+                    onClick={moveToNextReviewVenue}
+                  >
+                    Not yet
+                  </button>
+                </div>
+              </>
+            ) : (
+              <VenueReviewForm
+                venue={visitReviewQueue[0]}
+                reviewer={reviewer}
+                onSaved={() => {
+                  setVisitReviewError("");
+                  moveToNextReviewVenue();
+                }}
+                onCancel={() => setVisitReviewMode("question")}
+                submitLabel="Submit review"
+              />
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from "react";
+import HostExperienceCard from "../components/HostExperienceCard";
 import TopNav from "../components/TopNav";
 import {
   createExperienceRecord,
@@ -7,6 +8,13 @@ import {
   writeExperienceSubmissions,
 } from "../utils/experienceSubmissions";
 import { experienceHostSteps } from "../utils/experienceRoutes";
+import {
+  readSavedExperienceIds,
+  savedExperienceIdsStorageKey,
+  writeSavedExperienceIds,
+} from "../utils/savedExperiences";
+import { experienceHasPassed } from "../utils/experienceDates";
+import { getExperienceShareUrl } from "../utils/experienceSharing";
 import "./Experience.css";
 
 const categories = [
@@ -102,12 +110,13 @@ function FormField({ label, hint, children, className = "" }) {
   );
 }
 
-function ExperienceCard({ experience, onNavigate }) {
+function ExperienceCard({ experience, onNavigate, isSaved, onToggleSaved }) {
   const [photoSources, setPhotoSources] = useState([]);
   const [imageIndex, setImageIndex] = useState(0);
   const [isMediaPaused, setIsMediaPaused] = useState(false);
   const [isPageVisible, setIsPageVisible] = useState(() => !document.hidden);
   const [showRegistrationNotice, setShowRegistrationNotice] = useState(false);
+  const [shareStatus, setShareStatus] = useState("");
 
   useEffect(() => {
     const sources = (experience.photos || []).map((photo) => ({
@@ -181,6 +190,36 @@ function ExperienceCard({ experience, onNavigate }) {
   const handleMediaBlur = (event) => {
     if (!event.currentTarget.contains(event.relatedTarget)) {
       setIsMediaPaused(false);
+    }
+  };
+  const handleShare = async (event) => {
+    event.stopPropagation();
+    setShareStatus("");
+    const url = getExperienceShareUrl(experience.id);
+    const shareData = {
+      title: experience.experienceName || "COMOT experience",
+      text: `Check out ${experience.experienceName || "this experience"} on COMOT.`,
+      url,
+    };
+
+    try {
+      if (navigator.share) {
+        try {
+          await navigator.share(shareData);
+          setShareStatus("Experience shared.");
+          return;
+        } catch (error) {
+          if (error.name === "AbortError") return;
+        }
+      }
+
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Sharing and clipboard access are unavailable.");
+      }
+      await navigator.clipboard.writeText(url);
+      setShareStatus("Link copied. Share it on your social apps.");
+    } catch {
+      setShareStatus("Could not share or copy the link. Check browser permissions and try again.");
     }
   };
 
@@ -289,21 +328,61 @@ function ExperienceCard({ experience, onNavigate }) {
               : "Free"}
           </strong>
         </div>
-        <div className="experience-event-register">
+        <div className="experience-event-actions">
+          <div className="experience-event-register">
+            <button
+              type="button"
+              className="experience-event-register-button"
+              onClick={() => setShowRegistrationNotice(true)}
+            >
+              Register
+              <span aria-hidden="true">→</span>
+            </button>
+            {showRegistrationNotice && (
+              <p className="experience-event-register-notice" role="status">
+                Registration will be available soon.
+              </p>
+            )}
+          </div>
           <button
             type="button"
-            className="experience-event-register-button"
-            onClick={() => setShowRegistrationNotice(true)}
+            className={
+              isSaved
+                ? "experience-event-save-button is-saved"
+                : "experience-event-save-button"
+            }
+            aria-label={
+              isSaved
+                ? `Remove ${experience.experienceName || "experience"} from saved experiences`
+                : `Save ${experience.experienceName || "experience"}`
+            }
+            aria-pressed={isSaved}
+            onClick={() => onToggleSaved(experience.id)}
           >
-            Register
-            <span aria-hidden="true">→</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-3.8L6 21V4.8Z" />
+            </svg>
+            {isSaved ? "Saved" : "Save"}
           </button>
-          {showRegistrationNotice && (
-            <p className="experience-event-register-notice" role="status">
-              Registration will be available soon.
-            </p>
-          )}
+          <button
+            type="button"
+            className="experience-event-share-button"
+            aria-label={`Share ${experience.experienceName || "experience"}`}
+            onClick={handleShare}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <path d="m8.7 10.6 6.6-4.2m-6.6 7 6.6 4.1" />
+            </svg>
+          </button>
         </div>
+        {shareStatus && (
+          <p className="experience-event-share-status" role="status">
+            {shareStatus}
+          </p>
+        )}
         <details className="experience-event-details">
           <summary>View full experience details</summary>
           <div className="experience-event-details-content">
@@ -548,6 +627,10 @@ export default function Experience({ onNavigate, step = null }) {
   const [approvedExperiences, setApprovedExperiences] = useState([]);
   const [eventsError, setEventsError] = useState("");
   const [isLoadingExperiences, setIsLoadingExperiences] = useState(true);
+  const [savedExperienceIds, setSavedExperienceIds] = useState(
+    readSavedExperienceIds,
+  );
+  const [savedExperienceError, setSavedExperienceError] = useState("");
   const [groupSizeType, setGroupSizeType] = useState("limited");
   const [duration, setDuration] = useState("");
   const [neighbourhood, setNeighbourhood] = useState("");
@@ -556,6 +639,9 @@ export default function Experience({ onNavigate, step = null }) {
   const [photoError, setPhotoError] = useState("");
   const [submitError, setSubmitError] = useState("");
   const stepRefs = useRef([]);
+  const upcomingExperiences = approvedExperiences.filter(
+    (experience) => !experienceHasPassed(experience),
+  );
 
   useEffect(() => {
     if (step !== null) {
@@ -610,6 +696,34 @@ export default function Experience({ onNavigate, step = null }) {
       window.removeEventListener("storage", refreshExperiences);
     };
   }, []);
+
+  useEffect(() => {
+    const syncSavedExperiences = (event) => {
+      if (
+        event.key === savedExperienceIdsStorageKey ||
+        event.key === null
+      ) {
+        setSavedExperienceIds(readSavedExperienceIds());
+      }
+    };
+    window.addEventListener("storage", syncSavedExperiences);
+    return () => window.removeEventListener("storage", syncSavedExperiences);
+  }, []);
+
+  const toggleSavedExperience = (experienceId) => {
+    const nextSavedIds = savedExperienceIds.includes(experienceId)
+      ? savedExperienceIds.filter((id) => id !== experienceId)
+      : [...savedExperienceIds, experienceId];
+    try {
+      writeSavedExperienceIds(nextSavedIds);
+      setSavedExperienceIds(nextSavedIds);
+      setSavedExperienceError("");
+    } catch {
+      setSavedExperienceError(
+        "This experience could not be saved. Please try again.",
+      );
+    }
+  };
 
   const advanceStep = () => {
     const activeFieldset = stepRefs.current[step];
@@ -777,9 +891,14 @@ export default function Experience({ onNavigate, step = null }) {
                   <span>
                     {isLoadingExperiences
                       ? "Loading…"
-                      : `${approvedExperiences.length} ${approvedExperiences.length === 1 ? "experience" : "experiences"}`}
+                      : `${upcomingExperiences.length} ${upcomingExperiences.length === 1 ? "experience" : "experiences"}`}
                   </span>
                 </div>
+                {savedExperienceError && (
+                  <p className="experience-events-message" role="alert">
+                    {savedExperienceError}
+                  </p>
+                )}
                 {eventsError ? (
                   <p className="experience-events-message" role="alert">
                     {eventsError}
@@ -788,13 +907,15 @@ export default function Experience({ onNavigate, step = null }) {
                   <p className="experience-events-message" role="status">
                     Loading approved experiences…
                   </p>
-                ) : approvedExperiences.length ? (
+                ) : upcomingExperiences.length ? (
                   <div className="experience-event-grid">
-                    {approvedExperiences.map((experience) => (
+                    {upcomingExperiences.map((experience) => (
                       <ExperienceCard
                         key={experience.id}
                         experience={experience}
                         onNavigate={onNavigate}
+                        isSaved={savedExperienceIds.includes(experience.id)}
+                        onToggleSaved={toggleSavedExperience}
                       />
                     ))}
                   </div>
@@ -805,21 +926,7 @@ export default function Experience({ onNavigate, step = null }) {
                 )}
               </section>
 
-              <section className="experience-host-card" aria-label="Host an experience">
-                <div>
-                  <p className="experience-eyebrow">Have a great idea?</p>
-                  <h2>HOST AN EXPERIENCE</h2>
-                  <p>Got a spot and a plan? Create an Experience.</p>
-                </div>
-                <button
-                  className="experience-primary-button"
-                  type="button"
-                  onClick={() => onNavigate?.("experience-host-basics")}
-                >
-                  Host an experience
-                  <span aria-hidden="true">→</span>
-                </button>
-              </section>
+              <HostExperienceCard onNavigate={onNavigate} />
             </>
           ) : (
             <section

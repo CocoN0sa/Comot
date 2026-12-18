@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from "react";
 import TopNav from "../components/TopNav";
 import { readExperienceSubmissions } from "../utils/experienceSubmissions";
+import {
+  readSavedExperienceIds,
+  savedExperienceIdsStorageKey,
+  writeSavedExperienceIds,
+} from "../utils/savedExperiences";
 import "./ExperienceDetail.css";
 
 export default function ExperienceDetail({ onNavigate }) {
@@ -8,6 +13,10 @@ export default function ExperienceDetail({ onNavigate }) {
   const [images, setImages] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedImageIndex, setSelectedImageIndex] = useState(null);
+  const [savedExperienceIds, setSavedExperienceIds] = useState(
+    readSavedExperienceIds,
+  );
+  const [savedExperienceError, setSavedExperienceError] = useState("");
 
   useEffect(() => {
     let isMounted = true;
@@ -27,6 +36,19 @@ export default function ExperienceDetail({ onNavigate }) {
     return () => {
       isMounted = false;
     };
+  }, []);
+
+  useEffect(() => {
+    const syncSavedExperiences = (event) => {
+      if (
+        event.key === savedExperienceIdsStorageKey ||
+        event.key === null
+      ) {
+        setSavedExperienceIds(readSavedExperienceIds());
+      }
+    };
+    window.addEventListener("storage", syncSavedExperiences);
+    return () => window.removeEventListener("storage", syncSavedExperiences);
   }, []);
 
   useEffect(() => {
@@ -109,6 +131,20 @@ export default function ExperienceDetail({ onNavigate }) {
     : "";
   const fullDescription = experience.description?.trim()
     || "A curated outing with the Comot community.";
+  const isSaved = savedExperienceIds.includes(experience.id);
+
+  const toggleSavedExperience = () => {
+    const nextSavedIds = isSaved
+      ? savedExperienceIds.filter((id) => id !== experience.id)
+      : [...savedExperienceIds, experience.id];
+    try {
+      writeSavedExperienceIds(nextSavedIds);
+      setSavedExperienceIds(nextSavedIds);
+      setSavedExperienceError("");
+    } catch {
+      setSavedExperienceError("This experience could not be saved. Please try again.");
+    }
+  };
 
   const goToImage = (step) => {
     setSelectedImageIndex((current) =>
@@ -159,6 +195,22 @@ export default function ExperienceDetail({ onNavigate }) {
             {[experience.venueName, neighbourhood].filter(Boolean).join(" · ") || "Location to be announced"}
           </p>
           <p className="experience-detail-date">{experienceDate}{experience.startTime ? ` · ${experience.startTime}` : ""}</p>
+          <button
+            type="button"
+            className={isSaved ? "experience-detail-save is-saved" : "experience-detail-save"}
+            aria-pressed={isSaved}
+            onClick={toggleSavedExperience}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-3.8L6 21V4.8Z" />
+            </svg>
+            {isSaved ? "Saved to profile" : "Save to profile"}
+          </button>
+          {savedExperienceError && (
+            <p className="experience-detail-save-error" role="alert">
+              {savedExperienceError}
+            </p>
+          )}
 
           <div className="experience-detail-description">
             <h2>About this experience</h2>

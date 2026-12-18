@@ -5,8 +5,11 @@ import {
   signupLocationStorageKey,
 } from "../utils/locations";
 import { accountExistsStorageKey } from "../utils/account";
+import { profileDataStorageKey } from "../utils/profileData";
+import { getExperienceDestinationId } from "../utils/experienceSharing";
 
 export default function GetStarted({ onNavigate }) {
+  const experienceDestinationId = getExperienceDestinationId();
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
     fullName: "",
@@ -75,6 +78,15 @@ export default function GetStarted({ onNavigate }) {
           signupLocationStorageKey,
           formData.location,
         );
+        window.localStorage.setItem(
+          profileDataStorageKey,
+          JSON.stringify({
+            fullName: formData.fullName.trim(),
+            username: formData.username.trim(),
+            email: formData.email.trim(),
+            phone: formData.phone.trim(),
+          }),
+        );
         window.localStorage.setItem(accountExistsStorageKey, "true");
       } catch {
         setError("Your account could not be saved. Please try again.");
@@ -93,15 +105,6 @@ export default function GetStarted({ onNavigate }) {
       setStep(step - 1);
     }
   };
-
-  useEffect(() => {
-    if (step === 4) {
-      const timer = setTimeout(() => {
-        if (onNavigate) onNavigate("explore");
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [step, onNavigate]);
 
   const [isLocationOpen, setIsLocationOpen] = useState(false);
   const locationRef = useRef(null);
@@ -818,8 +821,38 @@ export default function GetStarted({ onNavigate }) {
                     animation: "fadeInUp 0.6s ease 0.2s both",
                   }}
                 >
-                  Oya Start Exploring 😉
+                  Your profile is ready, {formData.fullName.split(" ")[0]}.
                 </p>
+                <div className="signup-success-actions">
+                  {experienceDestinationId ? (
+                    <button
+                      type="button"
+                      className="signup-success-explore"
+                      onClick={() =>
+                        onNavigate?.("experience-detail", experienceDestinationId)
+                      }
+                    >
+                      View experience
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="signup-success-profile"
+                        onClick={() => onNavigate?.("profile")}
+                      >
+                        View my profile
+                      </button>
+                      <button
+                        type="button"
+                        className="signup-success-explore"
+                        onClick={() => onNavigate?.("explore")}
+                      >
+                        Start exploring
+                      </button>
+                    </>
+                  )}
+                </div>
                 <style>{`
                   @keyframes scaleIn {
                     0% { transform: scale(0); opacity: 0; }

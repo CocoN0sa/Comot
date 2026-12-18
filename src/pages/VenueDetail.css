@@ -130,6 +130,26 @@
   color: #fff;
 }
 
+.venue-detail-rating-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 13px;
+}
+
+.venue-detail-rating-summary > span:first-child {
+  color: #ffe4a6;
+  font-size: 17px;
+  letter-spacing: 1px;
+}
+
+.venue-detail-rating-summary strong {
+  color: #fff;
+  font-size: 14px;
+}
+
 .venue-detail-description {
   margin-top: 30px;
   padding-top: 24px;
@@ -149,6 +169,117 @@
   font-size: 18px;
   line-height: 1.75;
   white-space: pre-wrap;
+}
+
+.venue-review-section {
+  margin-top: 34px;
+  padding: 25px;
+  border-radius: 18px;
+  background: #fffdfa;
+  color: #263b5b;
+}
+
+.venue-review-section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(38, 59, 91, 0.1);
+}
+
+.venue-review-section-heading h2 {
+  margin: 0;
+  color: #263b5b;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.venue-review-total {
+  color: #788294;
+  font-size: 12px;
+}
+
+.venue-review-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.venue-review-card {
+  padding: 15px;
+  border: 1px solid rgba(38, 59, 91, 0.1);
+  border-radius: 13px;
+  background: #fff;
+}
+
+.venue-review-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  color: #263b5b;
+  font-size: 13px;
+}
+
+.venue-review-rating-stars {
+  color: #d59a32;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+.venue-review-card p,
+.venue-review-empty,
+.venue-review-write > p,
+.venue-review-sign-in p {
+  margin: 8px 0 0;
+  color: #69758a;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.venue-review-empty {
+  padding: 8px 0;
+}
+
+.venue-review-write {
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid rgba(38, 59, 91, 0.09);
+  border-radius: 14px;
+  background: #f7f5ef;
+}
+
+.venue-review-write h3 {
+  margin: 0;
+  color: #263b5b;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.venue-review-write > p {
+  margin-top: 4px;
+}
+
+.venue-review-edit {
+  margin-top: 16px;
+  border: 1px solid rgba(38, 59, 91, 0.15);
+  background: #fff;
+  color: #263b5b;
+}
+
+.venue-review-edit:hover {
+  background: #f7f2e8;
+}
+
+.venue-review-sign-in {
+  margin-top: 14px;
+}
+
+.venue-review-sign-in button {
+  margin-top: 10px;
 }
 
 .venue-detail-lightbox {
@@ -300,5 +431,13 @@
 
   .venue-detail-description p {
     font-size: 16px;
+  }
+
+  .venue-review-section {
+    padding: 18px 14px;
+  }
+
+  .venue-review-section-heading h2 {
+    font-size: 20px;
   }
 }

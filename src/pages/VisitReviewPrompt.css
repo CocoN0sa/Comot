@@ -1,0 +1,239 @@
+.visit-review-backdrop {
+  position: fixed;
+  z-index: 2200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 20px;
+  background: rgba(23, 35, 54, 0.62);
+}
+
+.visit-review-dialog {
+  position: relative;
+  width: min(100%, 500px);
+  max-height: min(90vh, 760px);
+  overflow-y: auto;
+  padding: 32px;
+  border: 1px solid rgba(38, 59, 91, 0.08);
+  border-radius: 24px;
+  background: #fffdfa;
+  box-shadow: 0 24px 80px rgba(17, 24, 39, 0.28);
+}
+
+.visit-review-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 0;
+  border-radius: 11px;
+  background: #f7f2e8;
+  color: #263b5b;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.visit-review-eyebrow,
+.venue-review-section-eyebrow {
+  margin: 0 0 7px;
+  color: #a45f4c;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
+
+.visit-review-dialog h2 {
+  max-width: 390px;
+  margin: 0;
+  color: #263b5b;
+  font-size: clamp(22px, 5vw, 29px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.visit-review-description {
+  margin: 12px 0 22px;
+  color: #69758a;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.visit-review-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.visit-review-actions button,
+.venue-review-form-actions button,
+.venue-review-sign-in button,
+.venue-review-edit {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.visit-review-primary,
+.venue-review-submit,
+.venue-review-sign-in button {
+  border: 0;
+  background: #263b5b;
+  color: #fff;
+}
+
+.visit-review-primary:hover,
+.venue-review-submit:hover,
+.venue-review-sign-in button:hover {
+  transform: translateY(-1px);
+  background: #344c70;
+}
+
+.visit-review-secondary,
+.venue-review-cancel {
+  border: 1px solid rgba(38, 59, 91, 0.15);
+  background: #fff;
+  color: #526178;
+}
+
+.visit-review-secondary:hover,
+.venue-review-cancel:hover {
+  background: #f7f2e8;
+}
+
+.visit-review-dialog button:focus-visible,
+.venue-review-form button:focus-visible,
+.venue-review-edit:focus-visible,
+.venue-review-sign-in button:focus-visible {
+  outline: 2px solid #a45f4c;
+  outline-offset: 3px;
+}
+
+.venue-review-form {
+  display: grid;
+  gap: 15px;
+  margin-top: 16px;
+}
+
+.venue-review-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.venue-review-form legend,
+.venue-review-comment {
+  color: #526178;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.venue-review-stars {
+  display: flex;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.venue-review-stars button {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgba(38, 59, 91, 0.12);
+  border-radius: 10px;
+  background: #fff;
+  color: #d3d8df;
+  font-size: 23px;
+  cursor: pointer;
+}
+
+.venue-review-stars button.is-selected {
+  border-color: #f0d7a4;
+  background: #fff7e5;
+  color: #d59a32;
+}
+
+.venue-review-stars button:hover {
+  color: #d59a32;
+}
+
+.venue-review-comment {
+  display: grid;
+  gap: 7px;
+}
+
+.venue-review-comment textarea {
+  width: 100%;
+  min-height: 94px;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: 11px 12px;
+  border: 1px solid rgba(38, 59, 91, 0.16);
+  border-radius: 11px;
+  background: #fff;
+  color: #263b5b;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.venue-review-comment textarea:focus-visible {
+  outline: 2px solid #a45f4c;
+  outline-offset: 2px;
+}
+
+.venue-review-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+}
+
+.venue-review-error {
+  margin: 0;
+  color: #a53d2f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.visit-review-error-banner {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff0ed;
+  color: #963c30;
+  font-size: 13px;
+}
+
+@media (max-width: 480px) {
+  .visit-review-backdrop {
+    align-items: end;
+    padding: 10px;
+  }
+
+  .visit-review-dialog {
+    max-height: 90dvh;
+    padding: 28px 20px 20px;
+    border-radius: 22px 22px 16px 16px;
+  }
+
+  .visit-review-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visit-review-actions button,
+  .venue-review-form-actions button,
+  .venue-review-sign-in button,
+  .venue-review-edit {
+    transition: none;
+  }
+}

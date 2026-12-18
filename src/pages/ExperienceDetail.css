@@ -131,6 +131,55 @@
   color: #fff;
 }
 
+.experience-detail-save {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 0 15px;
+  border: 1px solid rgba(255, 250, 247, 0.75);
+  border-radius: 999px;
+  background: transparent;
+  color: #fffaf7;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.experience-detail-save:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 250, 247, 0.15);
+}
+
+.experience-detail-save.is-saved {
+  border-color: #fff5f1;
+  background: #fff5f1;
+  color: #8f4f3e;
+}
+
+.experience-detail-save svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.experience-detail-save.is-saved svg {
+  fill: rgba(143, 79, 62, 0.16);
+}
+
+.experience-detail-save-error {
+  margin: 8px 0 0;
+  color: #fff5f1;
+  font-size: 12px;
+}
+
 .experience-detail-description {
   margin-top: 30px;
   padding-top: 24px;
