@@ -53,45 +53,10 @@ function createAvatarPreview(file) {
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
     const image = new Image();
-    image.onload = async () => {
+    image.onload = () => {
       URL.revokeObjectURL(objectUrl);
       try {
-        const sourceWidth = image.naturalWidth;
-        const sourceHeight = image.naturalHeight;
-        const cropSize = Math.min(sourceWidth, sourceHeight);
-        let cropCenterX = sourceWidth / 2;
-        let cropCenterY =
-          sourceHeight > sourceWidth
-            ? cropSize * 0.42
-            : sourceHeight / 2;
-
-        if ("FaceDetector" in window) {
-          try {
-            const detector = new window.FaceDetector({
-              fastMode: true,
-              maxDetectedFaces: 1,
-            });
-            const faces = await detector.detect(image);
-            if (faces.length) {
-              const box = faces[0].boundingBox;
-              cropCenterX = box.x + box.width / 2;
-              cropCenterY = box.y + box.height * 0.42;
-            }
-          } catch {
-            // Fall back to a centered/upper-centered crop.
-          }
-        }
-
-        const sourceX = Math.max(
-          0,
-          Math.min(sourceWidth - cropSize, cropCenterX - cropSize / 2),
-        );
-        const sourceY = Math.max(
-          0,
-          Math.min(sourceHeight - cropSize, cropCenterY - cropSize / 2),
-        );
-        const maxDimension = 512;
-        const outputSize = Math.min(maxDimension, cropSize);
+        const outputSize = 512;
         const canvas = document.createElement("canvas");
         canvas.width = outputSize;
         canvas.height = outputSize;
@@ -100,18 +65,22 @@ function createAvatarPreview(file) {
           reject(new Error("Image preview is unavailable."));
           return;
         }
-        context.drawImage(
-          image,
-          sourceX,
-          sourceY,
-          cropSize,
-          cropSize,
-          0,
-          0,
-          outputSize,
-          outputSize,
-        );
-        resolve(canvas.toDataURL("image/jpeg", 0.82));
+
+        const sourceWidth = image.naturalWidth;
+        const sourceHeight = image.naturalHeight;
+        const scale = Math.max(outputSize / sourceWidth, outputSize / sourceHeight);
+        const drawnWidth = sourceWidth * scale;
+        const drawnHeight = sourceHeight * scale;
+        const offsetX = (outputSize - drawnWidth) / 2;
+        const offsetY =
+          sourceHeight > sourceWidth
+            ? (outputSize - drawnHeight) * 0.18
+            : (outputSize - drawnHeight) / 2;
+
+        context.fillStyle = "#f6e8df";
+        context.fillRect(0, 0, outputSize, outputSize);
+        context.drawImage(image, offsetX, offsetY, drawnWidth, drawnHeight);
+        resolve(canvas.toDataURL("image/jpeg", 0.88));
       } catch (error) {
         reject(error);
       }
