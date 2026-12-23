@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import HostExperienceCard from "../components/HostExperienceCard";
 import TopNav from "../components/TopNav";
+import { accountExistsStorageKey } from "../utils/account";
 import { availableLocations, signupLocationStorageKey } from "../utils/locations";
 import { profileDataStorageKey, readProfileData } from "../utils/profileData";
 import {
@@ -52,20 +53,64 @@ function createAvatarPreview(file) {
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
     const image = new Image();
-    image.onload = () => {
+    image.onload = async () => {
       URL.revokeObjectURL(objectUrl);
       try {
+        const sourceWidth = image.naturalWidth;
+        const sourceHeight = image.naturalHeight;
+        const cropSize = Math.min(sourceWidth, sourceHeight);
+        let cropCenterX = sourceWidth / 2;
+        let cropCenterY =
+          sourceHeight > sourceWidth
+            ? cropSize * 0.42
+            : sourceHeight / 2;
+
+        if ("FaceDetector" in window) {
+          try {
+            const detector = new window.FaceDetector({
+              fastMode: true,
+              maxDetectedFaces: 1,
+            });
+            const faces = await detector.detect(image);
+            if (faces.length) {
+              const box = faces[0].boundingBox;
+              cropCenterX = box.x + box.width / 2;
+              cropCenterY = box.y + box.height * 0.42;
+            }
+          } catch {
+            // Fall back to a centered/upper-centered crop.
+          }
+        }
+
+        const sourceX = Math.max(
+          0,
+          Math.min(sourceWidth - cropSize, cropCenterX - cropSize / 2),
+        );
+        const sourceY = Math.max(
+          0,
+          Math.min(sourceHeight - cropSize, cropCenterY - cropSize / 2),
+        );
         const maxDimension = 512;
-        const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+        const outputSize = Math.min(maxDimension, cropSize);
         const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        canvas.width = outputSize;
+        canvas.height = outputSize;
         const context = canvas.getContext("2d");
         if (!context) {
           reject(new Error("Image preview is unavailable."));
           return;
         }
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        context.drawImage(
+          image,
+          sourceX,
+          sourceY,
+          cropSize,
+          cropSize,
+          0,
+          0,
+          outputSize,
+          outputSize,
+        );
         resolve(canvas.toDataURL("image/jpeg", 0.82));
       } catch (error) {
         reject(error);
@@ -284,6 +329,13 @@ export default function Profile({ onNavigate }) {
     }
   };
 
+  const handleLogout = () => {
+    window.localStorage.removeItem(accountExistsStorageKey);
+    window.localStorage.removeItem("comot_remember_email");
+    setIsSettingsOpen(false);
+    onNavigate?.("login");
+  };
+
   return (
     <div className="profile-page">
       <div className="profile-page-inner">
@@ -302,10 +354,9 @@ export default function Profile({ onNavigate }) {
               <div className="profile-identity-copy">
                 <p className="profile-eyebrow">YOUR COMOT ACCOUNT</p>
                 <h1 id="profile-name">{displayName}</h1>
-                {(profile.username || profile.email) && (
+                {profile.username && (
                   <p className="profile-account-details">
-                    {profile.username && <span>@{profile.username}</span>}
-                    {profile.email && <span>{profile.email}</span>}
+                    <span>@{profile.username}</span>
                   </p>
                 )}
                 <span className="profile-city-badge">
@@ -345,8 +396,9 @@ export default function Profile({ onNavigate }) {
               }}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z" />
-                <path d="m19.4 13.5 1.1.9-1.6 2.8-1.4-.5a7.8 7.8 0 0 1-1.6.9l-.2 1.5h-3.3l-.2-1.5a7.8 7.8 0 0 1-1.6-.9l-1.4.5-1.6-2.8 1.1-.9a7.8 7.8 0 0 1 0-1.8l-1.1-.9 1.6-2.8 1.4.5a7.8 7.8 0 0 1 1.6-.9l.2-1.5h3.3l.2 1.5a7.8 7.8 0 0 1 1.6.9l1.4-.5 1.6 2.8-1.1.9a7.8 7.8 0 0 1 0 1.8Z" />
+                <path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12" />
+                <circle cx="12" cy="12" r="5" />
+                <circle cx="12" cy="12" r="2" />
               </svg>
             </button>
             <div className="profile-statistics" aria-label="Account statistics">
@@ -527,6 +579,9 @@ export default function Profile({ onNavigate }) {
               {settingsError && <p className="profile-error" role="alert">{settingsError}</p>}
               <button type="submit" className="profile-settings-save">Save changes</button>
             </form>
+            <button type="button" className="profile-logout" onClick={handleLogout}>
+              Log out
+            </button>
           </section>
         </div>
       )}

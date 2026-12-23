@@ -70,6 +70,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 38%;
 }
 
 .profile-avatar > span {
@@ -188,7 +189,6 @@
 }
 
 .profile-settings-button:hover {
-  transform: rotate(12deg);
   background: #f8eee9;
   color: #a45f4c;
 }
@@ -680,6 +680,23 @@
 
 .profile-settings-save:hover {
   background: #344c70;
+}
+
+.profile-logout {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  border: 1px solid #b45f50;
+  border-radius: 11px;
+  background: #fff;
+  color: #9b4538;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.profile-logout:hover {
+  background: #fff7f5;
 }
 
 .profile-visually-hidden {

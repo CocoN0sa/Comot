@@ -2,13 +2,17 @@ import React, { useEffect, useState } from "react";
 import Logo from "../assets/images/comot logo.png";
 
 const destinations = [
-  { key: "explore", label: "Explore" },
-  { key: "experience", label: "Experience" },
-  { key: "profile", label: "Profile" },
+  { key: "home", label: "Home" },
+  { key: "experience-host-basics", label: "Host an Experience" },
+  { key: "listvenue", label: "List your venue" },
+  { key: "community-guidelines", label: "Community guidelines" },
+  { key: "help", label: "Help" },
+  { key: "contact", label: "Contact" },
 ];
 
 export default function TopNav({ active, onNavigate }) {
   const [isOpen, setIsOpen] = useState(false);
+  const menuOrigin = window.sessionStorage.getItem("comotMenuOrigin");
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -22,12 +26,41 @@ export default function TopNav({ active, onNavigate }) {
 
   const navigate = (page) => {
     setIsOpen(false);
+    const menuPages = [
+      "experience-host-basics",
+      "listvenue",
+      "community-guidelines",
+      "help",
+      "contact",
+    ];
+    if (menuPages.includes(page)) {
+      window.sessionStorage.setItem("comotMenuOrigin", active);
+    }
     onNavigate?.(page);
+  };
+
+  const goBack = () => {
+    const origin = window.sessionStorage.getItem("comotMenuOrigin") || "home";
+    window.sessionStorage.removeItem("comotMenuOrigin");
+    setIsOpen(false);
+    onNavigate?.(origin);
   };
 
   return (
     <nav className="top-nav" aria-label="Primary navigation">
       <img className="brand-logo" src={Logo} alt="COMOT logo" />
+      {menuOrigin && (
+        <button
+          type="button"
+          className="top-nav-back"
+          aria-label="Back"
+          onClick={goBack}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+      )}
       <button
         type="button"
         className="top-nav-toggle"

@@ -317,6 +317,29 @@ select {
   stroke-linecap: round;
 }
 
+.top-nav-back {
+  position: absolute;
+  left: 52px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #263b5b;
+  cursor: pointer;
+}
+
+.top-nav-back svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .top-nav-toggle:focus-visible,
 .top-nav-menu button:focus-visible {
   outline: 2px solid var(--accent);
@@ -1426,18 +1449,73 @@ h6,
   line-height: 1.12 !important;
 }
 
-/* App-wide minimum: 16px for content smaller than the shared scale. */
-body *:not(h1):not(h2):not(h3):not(h4):not(h5):not(h6):not(.text-h1):not(.text-h2):not(.text-h3):not(.text-h4):not(.text-h5):not(.text-h6):not(.text-body):not(.text-caption):not(.text-tiny):not(.text-xs):not(.text-sm):not(.text-base):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.text-4xl):not(.text-5xl):not(.text-6xl):not(.text-7xl):not(.text-8xl):not(.text-9xl):not([class*="text-["]) {
-  font-size: 18px !important;
+/* Explore and Experience typography. */
+.explore-page h1,
+.explore-page .text-h1,
+.experience-page h1,
+.experience-page .text-h1 {
+  font-size: 35.2px !important;
+  line-height: 1.16 !important;
 }
 
-/* Floor Tailwind arbitrary sizes that would otherwise fall below 16px. */
-[class*="text-[9px]"],
-[class*="text-[10px]"],
-[class*="text-[0.7rem]"],
-[class*="text-[0.85rem]"],
-[class*="text-[0.9rem]"],
-[class*="text-[0.92rem]"],
-[class*="text-[0.95rem]"] {
-  font-size: 16px !important;
+.explore-page h2,
+.explore-page .text-h2,
+.experience-page h2,
+.experience-page .text-h2 {
+  font-size: 28.1px !important;
+  line-height: 1.2 !important;
+}
+
+.explore-page h3,
+.explore-page .text-h3,
+.experience-page h3,
+.experience-page .text-h3,
+.explore-page h4,
+.explore-page h5,
+.explore-page h6,
+.experience-page h4,
+.experience-page h5,
+.experience-page h6 {
+  font-size: 22.5px !important;
+  line-height: 1.25 !important;
+}
+
+.explore-page .text-xs,
+.explore-page .text-sm,
+.explore-page .text-tiny,
+.experience-page .text-xs,
+.experience-page .text-sm,
+.experience-page .text-tiny {
+  font-size: 14px !important;
+}
+
+/* Profile screens use the same heading and minimum-text hierarchy. */
+.profile-page h1,
+.profile-page .text-h1 {
+  font-size: 35.2px !important;
+  line-height: 1.16 !important;
+}
+
+.profile-page h2,
+.profile-page .text-h2 {
+  font-size: 28.1px !important;
+  line-height: 1.2 !important;
+}
+
+.profile-page h3,
+.profile-page h4,
+.profile-page h5,
+.profile-page h6,
+.profile-page .text-h3,
+.profile-page .text-h4,
+.profile-page .text-h5,
+.profile-page .text-h6 {
+  font-size: 22.5px !important;
+  line-height: 1.25 !important;
+}
+
+.profile-page .text-xs,
+.profile-page .text-sm,
+.profile-page .text-tiny {
+  font-size: 14px !important;
 }

@@ -72,6 +72,13 @@ export default function ListYourVenue({ onNavigate }) {
   const [errors, setErrors] = useState({});
   const [isSubmitted, setIsSubmitted] = useState(false);
 
+  const goBackFromMenu = () => {
+    const origin =
+      window.sessionStorage.getItem("comotMenuOrigin") || "home";
+    window.sessionStorage.removeItem("comotMenuOrigin");
+    onNavigate?.(origin);
+  };
+
   useEffect(() => {
     const bodyOverflow = document.body.style.overflow;
     const rootOverflow = document.documentElement.style.overflow;
@@ -776,10 +783,10 @@ export default function ListYourVenue({ onNavigate }) {
             </p>
             <button
               type="button"
-              onClick={() => onNavigate && onNavigate("home")}
+              onClick={goBackFromMenu}
               style={primaryButton}
             >
-              Back to Home
+              Back
             </button>
           </div>
         </div>
@@ -793,8 +800,8 @@ export default function ListYourVenue({ onNavigate }) {
         <img src={Logo} alt="COMOT logo" className="brand-logo" />
         <button
           type="button"
-          onClick={() => onNavigate && onNavigate("home")}
-          aria-label="Back to home"
+          onClick={goBackFromMenu}
+          aria-label="Back"
           style={iconButton}
         >
           <svg
