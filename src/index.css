@@ -1315,14 +1315,14 @@ button.explore-location[aria-expanded="true"] {
 /* Shared typographic scale.
    Prefer these semantic utilities over component-local pixel values. */
 :root {
-  --type-h1: 54.9px;
-  --type-h2: 43.9px;
-  --type-h3: 35.2px;
-  --type-h4: 28.1px;
+  --type-h1: 43.9px;
+  --type-h2: 35.2px;
+  --type-h3: 28.1px;
+  --type-h4: 22.5px;
   --type-h5: 22.5px;
   --type-body: 18px;
-  --type-caption: 14.4px;
-  --type-tiny: 11.5px;
+  --type-caption: 18.4px;
+  --type-tiny: 16px;
 
   font-size: var(--type-body);
 }
@@ -1330,28 +1330,28 @@ button.explore-location[aria-expanded="true"] {
 h1,
 .text-h1 {
   font-size: var(--type-h1) !important;
-  line-height: 1.08;
+  line-height: 1.12;
   letter-spacing: -0.02em;
 }
 
 h2,
 .text-h2 {
   font-size: var(--type-h2) !important;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+  line-height: 1.16;
+  letter-spacing: -0.015em;
 }
 
 h3,
 .text-h3 {
   font-size: var(--type-h3) !important;
-  line-height: 1.16;
-  letter-spacing: -0.015em;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
 }
 
 h4,
 .text-h4 {
   font-size: var(--type-h4) !important;
-  line-height: 1.2;
+  line-height: 1.25;
   letter-spacing: -0.01em;
 }
 
@@ -1387,8 +1387,8 @@ h6,
 }
 
 .text-sm {
-  font-size: var(--type-caption) !important;
-  line-height: 1.45 !important;
+  font-size: var(--type-tiny) !important;
+  line-height: 1.4 !important;
 }
 
 .text-base,
@@ -1403,17 +1403,17 @@ h6,
 }
 
 .text-2xl {
-  font-size: var(--type-h4) !important;
+  font-size: var(--type-h3) !important;
   line-height: 1.2 !important;
 }
 
 .text-3xl {
-  font-size: var(--type-h3) !important;
+  font-size: var(--type-h2) !important;
   line-height: 1.16 !important;
 }
 
 .text-4xl {
-  font-size: var(--type-h2) !important;
+  font-size: var(--type-h1) !important;
   line-height: 1.12 !important;
 }
 
@@ -1423,5 +1423,21 @@ h6,
 .text-8xl,
 .text-9xl {
   font-size: var(--type-h1) !important;
-  line-height: 1.08 !important;
+  line-height: 1.12 !important;
+}
+
+/* App-wide minimum: 16px for content smaller than the shared scale. */
+body *:not(h1):not(h2):not(h3):not(h4):not(h5):not(h6):not(.text-h1):not(.text-h2):not(.text-h3):not(.text-h4):not(.text-h5):not(.text-h6):not(.text-body):not(.text-caption):not(.text-tiny):not(.text-xs):not(.text-sm):not(.text-base):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.text-4xl):not(.text-5xl):not(.text-6xl):not(.text-7xl):not(.text-8xl):not(.text-9xl):not([class*="text-["]) {
+  font-size: 18px !important;
+}
+
+/* Floor Tailwind arbitrary sizes that would otherwise fall below 16px. */
+[class*="text-[9px]"],
+[class*="text-[10px]"],
+[class*="text-[0.7rem]"],
+[class*="text-[0.85rem]"],
+[class*="text-[0.9rem]"],
+[class*="text-[0.92rem]"],
+[class*="text-[0.95rem]"] {
+  font-size: 16px !important;
 }
