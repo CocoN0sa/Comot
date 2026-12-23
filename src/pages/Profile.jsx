@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import HostExperienceCard from "../components/HostExperienceCard";
 import TopNav from "../components/TopNav";
 import { accountExistsStorageKey } from "../utils/account";
@@ -49,50 +49,6 @@ function formatExperienceDate(experience) {
     : date.toLocaleDateString(undefined, { dateStyle: "medium" });
 }
 
-function createAvatarPreview(file) {
-  return new Promise((resolve, reject) => {
-    const objectUrl = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () => {
-      URL.revokeObjectURL(objectUrl);
-      try {
-        const outputSize = 512;
-        const canvas = document.createElement("canvas");
-        canvas.width = outputSize;
-        canvas.height = outputSize;
-        const context = canvas.getContext("2d");
-        if (!context) {
-          reject(new Error("Image preview is unavailable."));
-          return;
-        }
-
-        const sourceWidth = image.naturalWidth;
-        const sourceHeight = image.naturalHeight;
-        const scale = Math.max(outputSize / sourceWidth, outputSize / sourceHeight);
-        const drawnWidth = sourceWidth * scale;
-        const drawnHeight = sourceHeight * scale;
-        const offsetX = (outputSize - drawnWidth) / 2;
-        const offsetY =
-          sourceHeight > sourceWidth
-            ? (outputSize - drawnHeight) * 0.18
-            : (outputSize - drawnHeight) / 2;
-
-        context.fillStyle = "#f6e8df";
-        context.fillRect(0, 0, outputSize, outputSize);
-        context.drawImage(image, offsetX, offsetY, drawnWidth, drawnHeight);
-        resolve(canvas.toDataURL("image/jpeg", 0.88));
-      } catch (error) {
-        reject(error);
-      }
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error("This image could not be opened."));
-    };
-    image.src = objectUrl;
-  });
-}
-
 export default function Profile({ onNavigate }) {
   const [profile, setProfile] = useState(readProfileData);
   const [location, setLocation] = useState(readLocation);
@@ -111,6 +67,11 @@ export default function Profile({ onNavigate }) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsError, setSettingsError] = useState("");
   const [avatarError, setAvatarError] = useState("");
+  const [avatarCropSrc, setAvatarCropSrc] = useState("");
+  const [avatarCropSize, setAvatarCropSize] = useState({ width: 0, height: 0 });
+  const [avatarZoom, setAvatarZoom] = useState(1);
+  const [avatarOffset, setAvatarOffset] = useState({ x: 0, y: 0 });
+  const avatarDragRef = useRef(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -245,7 +206,7 @@ export default function Profile({ onNavigate }) {
     }
   };
 
-  const uploadAvatar = async (event) => {
+  const uploadAvatar = (event) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
@@ -258,18 +219,89 @@ export default function Profile({ onNavigate }) {
       return;
     }
 
-    try {
-      const avatar = await createAvatarPreview(file);
-      const updatedProfile = { ...profile, avatar };
-      window.localStorage.setItem(
-        profileDataStorageKey,
-        JSON.stringify(updatedProfile),
+    setAvatarZoom(1);
+    setAvatarOffset({ x: 0, y: 0 });
+    setAvatarCropSrc(URL.createObjectURL(file));
+    setAvatarError("");
+  };
+
+  const closeAvatarCrop = () => {
+    if (avatarCropSrc) URL.revokeObjectURL(avatarCropSrc);
+    setAvatarCropSrc("");
+  };
+
+  const getAvatarCropDimensions = () => {
+    if (!avatarCropSize.width || !avatarCropSize.height) return null;
+    const coverScale =
+      Math.max(
+        280 / avatarCropSize.width,
+        280 / avatarCropSize.height,
+      ) * avatarZoom;
+    return {
+      width: avatarCropSize.width * coverScale,
+      height: avatarCropSize.height * coverScale,
+    };
+  };
+
+  const clampAvatarOffset = (x, y) => {
+    const dimensions = getAvatarCropDimensions();
+    if (!dimensions) return { x, y };
+    return {
+      x: Math.max(
+        -(dimensions.width - 280) / 2,
+        Math.min((dimensions.width - 280) / 2, x),
+      ),
+      y: Math.max(
+        -(dimensions.height - 280) / 2,
+        Math.min((dimensions.height - 280) / 2, y),
+      ),
+    };
+  };
+
+  const saveAvatarCrop = () => {
+    const dimensions = getAvatarCropDimensions();
+    if (!dimensions || !avatarCropSrc) return;
+    const image = new Image();
+    image.onload = () => {
+      const screenScaleX = dimensions.width / image.naturalWidth;
+      const screenScaleY = dimensions.height / image.naturalHeight;
+      const left = (280 - dimensions.width) / 2 + avatarOffset.x;
+      const top = (280 - dimensions.height) / 2 + avatarOffset.y;
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const context = canvas.getContext("2d");
+      if (!context) {
+        setAvatarError("Your photo could not be cropped.");
+        return;
+      }
+      context.drawImage(
+        image,
+        -left / screenScaleX,
+        -top / screenScaleY,
+        280 / screenScaleX,
+        280 / screenScaleY,
+        0,
+        0,
+        512,
+        512,
       );
-      setProfile(updatedProfile);
-      setAvatarError("");
-    } catch {
-      setAvatarError("Your photo could not be saved. Please try another image.");
-    }
+      const avatar = canvas.toDataURL("image/jpeg", 0.88);
+      const updatedProfile = { ...profile, avatar };
+      try {
+        window.localStorage.setItem(
+          profileDataStorageKey,
+          JSON.stringify(updatedProfile),
+        );
+        setProfile(updatedProfile);
+        setAvatarError("");
+        closeAvatarCrop();
+      } catch {
+        setAvatarError("Your photo could not be saved. Please try another image.");
+      }
+    };
+    image.onerror = () => setAvatarError("Your photo could not be cropped.");
+    image.src = avatarCropSrc;
   };
 
   const saveSettings = (event) => {
@@ -505,6 +537,112 @@ export default function Profile({ onNavigate }) {
           <HostExperienceCard onNavigate={onNavigate} />
         </main>
       </div>
+
+      {avatarCropSrc && (
+        <div className="profile-avatar-crop-backdrop" role="presentation">
+          <section
+            className="profile-avatar-crop-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="avatar-crop-title"
+          >
+            <h2 id="avatar-crop-title">Crop profile photo</h2>
+            <p>Drag to position the photo, then zoom if needed.</p>
+            {(() => {
+              const dimensions = getAvatarCropDimensions();
+              return (
+                <div
+                  className="profile-avatar-crop-stage"
+                  onPointerDown={(event) => {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    avatarDragRef.current = {
+                      pointerX: event.clientX,
+                      pointerY: event.clientY,
+                      offsetX: avatarOffset.x,
+                      offsetY: avatarOffset.y,
+                    };
+                  }}
+                  onPointerMove={(event) => {
+                    if (!avatarDragRef.current) return;
+                    const next = clampAvatarOffset(
+                      avatarDragRef.current.offsetX +
+                        event.clientX -
+                        avatarDragRef.current.pointerX,
+                      avatarDragRef.current.offsetY +
+                        event.clientY -
+                        avatarDragRef.current.pointerY,
+                    );
+                    setAvatarOffset(next);
+                  }}
+                  onPointerUp={() => {
+                    avatarDragRef.current = null;
+                  }}
+                  onPointerCancel={() => {
+                    avatarDragRef.current = null;
+                  }}
+                >
+                  <img
+                    src={avatarCropSrc}
+                    alt=""
+                    draggable="false"
+                    onLoad={(event) => {
+                      const image = event.currentTarget;
+                      if (
+                        image.naturalWidth !== avatarCropSize.width ||
+                        image.naturalHeight !== avatarCropSize.height
+                      ) {
+                        setAvatarCropSize({
+                          width: image.naturalWidth,
+                          height: image.naturalHeight,
+                        });
+                        setAvatarOffset({ x: 0, y: 0 });
+                      }
+                    }}
+                    style={
+                      dimensions
+                        ? {
+                            width: `${dimensions.width}px`,
+                            height: `${dimensions.height}px`,
+                            left: `${(280 - dimensions.width) / 2 + avatarOffset.x}px`,
+                            top: `${(280 - dimensions.height) / 2 + avatarOffset.y}px`,
+                          }
+                        : {
+                            width: "280px",
+                            height: "280px",
+                            left: "0",
+                            top: "0",
+                            objectFit: "contain",
+                          }
+                    }
+                  />
+                </div>
+              );
+            })()}
+            <label className="profile-avatar-zoom">
+              Zoom
+              <input
+                type="range"
+                min="1"
+                max="3"
+                step="0.01"
+                value={avatarZoom}
+                onChange={(event) => {
+                  setAvatarZoom(Number(event.target.value));
+                  setAvatarOffset({ x: 0, y: 0 });
+                }}
+              />
+            </label>
+            <div className="profile-avatar-crop-actions">
+              <button type="button" onClick={closeAvatarCrop}>
+                Cancel
+              </button>
+              <button type="button" onClick={saveAvatarCrop}>
+                Use photo
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {isSettingsOpen && (
         <div
