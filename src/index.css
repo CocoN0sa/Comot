@@ -1311,3 +1311,117 @@ button.explore-location[aria-expanded="true"] {
     animation: none;
   }
 }
+
+/* Shared typographic scale.
+   Prefer these semantic utilities over component-local pixel values. */
+:root {
+  --type-h1: 54.9px;
+  --type-h2: 43.9px;
+  --type-h3: 35.2px;
+  --type-h4: 28.1px;
+  --type-h5: 22.5px;
+  --type-body: 18px;
+  --type-caption: 14.4px;
+  --type-tiny: 11.5px;
+
+  font-size: var(--type-body);
+}
+
+h1,
+.text-h1 {
+  font-size: var(--type-h1) !important;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+h2,
+.text-h2 {
+  font-size: var(--type-h2) !important;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+h3,
+.text-h3 {
+  font-size: var(--type-h3) !important;
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+}
+
+h4,
+.text-h4 {
+  font-size: var(--type-h4) !important;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+h5,
+h6,
+.text-h5,
+.text-h6 {
+  font-size: var(--type-h5) !important;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.text-body {
+  font-size: var(--type-body) !important;
+  line-height: 1.5;
+}
+
+.text-caption {
+  font-size: var(--type-caption) !important;
+  line-height: 1.45;
+}
+
+.text-tiny {
+  font-size: var(--type-tiny) !important;
+  line-height: 1.4;
+}
+
+/* Existing Tailwind text utilities are mapped to the shared scale.
+   This keeps already-built JSX consistent until utility names are migrated. */
+.text-xs {
+  font-size: var(--type-tiny) !important;
+  line-height: 1.4 !important;
+}
+
+.text-sm {
+  font-size: var(--type-caption) !important;
+  line-height: 1.45 !important;
+}
+
+.text-base,
+.text-lg {
+  font-size: var(--type-body) !important;
+  line-height: 1.5 !important;
+}
+
+.text-xl {
+  font-size: var(--type-h5) !important;
+  line-height: 1.25 !important;
+}
+
+.text-2xl {
+  font-size: var(--type-h4) !important;
+  line-height: 1.2 !important;
+}
+
+.text-3xl {
+  font-size: var(--type-h3) !important;
+  line-height: 1.16 !important;
+}
+
+.text-4xl {
+  font-size: var(--type-h2) !important;
+  line-height: 1.12 !important;
+}
+
+.text-5xl,
+.text-6xl,
+.text-7xl,
+.text-8xl,
+.text-9xl {
+  font-size: var(--type-h1) !important;
+  line-height: 1.08 !important;
+}
